@@ -1,6 +1,6 @@
 {
   "name": "text-to-speech",
-  "version": "1.0.12",
+  "version": "2.0.0",
   "description": "Java application that transforms text to speech using [FreeTTS](https://freetts.sourceforge.io/), a speech synthesizer written entirely in Java.",
   "main": "lib/index.js",
   "scripts": {
