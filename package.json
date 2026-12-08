@@ -1,7 +1,7 @@
 {
   "name": "text-to-speech",
   "version": "1.0.11",
-  "description": "Java application that allows to transform a text to speech using [Google Translate unofficial Java API](http://code.google.com/p/java-google-translate-text-to-speech/).",
+  "description": "Java application that transforms text to speech using [FreeTTS](https://freetts.sourceforge.io/), a speech synthesizer written entirely in Java.",
   "main": "lib/index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -13,7 +13,9 @@
   "keywords": [
     "text",
     "speech",
-    "java"
+    "java",
+    "tts",
+    "freetts"
   ],
   "author": "Ionică Bizău <bizauionica@gmail.com> (https://ionicabizau.net)",
   "license": "MIT",
@@ -24,14 +26,92 @@
   "blah": {
     "description": [
       {
-        "ul": [
-          "Select the language from combobox.",
-          "Enter your text in that language",
-          "Click \"Read Now\" button."
+        "h2": ":clipboard: Usage"
+      },
+      {
+        "p": "You need Java 8 or newer. Download the repository and run the app from the `dist` folder:"
+      },
+      {
+        "code": {
+          "language": "sh",
+          "content": [
+            "git clone https://github.com/IonicaBizau/text-to-speech.git",
+            "cd text-to-speech/dist",
+            "java -jar text-to-speech.jar"
+          ]
+        }
+      },
+      {
+        "p": "Then:"
+      },
+      {
+        "ol": [
+          "Enter your text (in English) in the text box.",
+          "Select the voice from the combobox (`kevin16` sounds best).",
+          "Click the **Read Now** button."
         ]
       },
       {
-        "p": "If there is no error you will be able to listen the robot reading your text."
+        "p": "The speech is generated on your computer, so no internet connection is needed. FreeTTS only ships English voices."
+      },
+      {
+        "h3": "Building from source"
+      },
+      {
+        "p": "Open the project in NetBeans, or compile it by hand:"
+      },
+      {
+        "code": {
+          "language": "sh",
+          "content": [
+            "mkdir -p build/classes",
+            "javac -cp freetts-1.2.2.jar -d build/classes src/MainJFrame.java",
+            "java -cp freetts-1.2.2.jar:build/classes MainJFrame"
+          ]
+        }
+      },
+      {
+        "p": "On Windows, use `;` instead of `:` to separate the classpath entries."
+      },
+      {
+        "h3": "Using FreeTTS in your own code"
+      },
+      {
+        "p": "This is the minimal code you need to read a text (with `freetts-1.2.2.jar` in the classpath):"
+      },
+      {
+        "code": {
+          "language": "java",
+          "content": [
+            "import com.sun.speech.freetts.Voice;",
+            "import com.sun.speech.freetts.VoiceManager;",
+            "",
+            "public class HelloSpeech {",
+            "    public static void main(String[] args) {",
+            "        // Register the voices bundled in freetts-1.2.2.jar",
+            "        System.setProperty(\"freetts.voices\",",
+            "            \"com.sun.speech.freetts.en.us.cmu_us_kal.KevinVoiceDirectory\");",
+            "",
+            "        Voice voice = VoiceManager.getInstance().getVoice(\"kevin16\");",
+            "        voice.allocate();",
+            "        voice.speak(\"Hello world!\");",
+            "        voice.deallocate();",
+            "    }",
+            "}"
+          ]
+        }
+      },
+      {
+        "h3": "Troubleshooting"
+      },
+      {
+        "ul": [
+          "**`Server returned HTTP response code: 403`**: versions up to 1.0.11 used an unofficial Google Translate API that no longer works. Download the latest version, which reads the text with FreeTTS instead.",
+          "**`No FreeTTS voices were found`**: `text-to-speech.jar` loads FreeTTS from `lib/freetts-1.2.2.jar`. Keep the `lib` folder next to the jar (e.g. copy the whole `dist` folder) and run the app from there."
+        ]
+      },
+      {
+        "p": "FreeTTS is bundled as `freetts-1.2.2.jar` and is distributed under its own [BSD-style license](https://freetts.sourceforge.io/license.terms)."
       }
     ]
   },

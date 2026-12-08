@@ -29,7 +29,7 @@
 
 
 
-> Java application that allows to transform a text to speech using [Google Translate unofficial Java API](http://code.google.com/p/java-google-translate-text-to-speech/).
+> Java application that transforms text to speech using [FreeTTS](https://freetts.sourceforge.io/), a speech synthesizer written entirely in Java.
 
 
 
@@ -37,12 +37,64 @@
 
 
 
- - Select the language from combobox.
- - Enter your text in that language
- - Click "Read Now" button.
+## :clipboard: Usage
 
+You need Java 8 or newer. Download the repository and run the app from the `dist` folder:
 
-If there is no error you will be able to listen the robot reading your text.
+```sh
+git clone https://github.com/IonicaBizau/text-to-speech.git
+cd text-to-speech/dist
+java -jar text-to-speech.jar
+```
+
+Then:
+
+ 1. Enter your text (in English) in the text box.
+ 2. Select the voice from the combobox (`kevin16` sounds best).
+ 3. Click the **Read Now** button.
+
+The speech is generated on your computer, so no internet connection is needed. FreeTTS only ships English voices.
+
+### Building from source
+
+Open the project in NetBeans, or compile it by hand:
+
+```sh
+mkdir -p build/classes
+javac -cp freetts-1.2.2.jar -d build/classes src/MainJFrame.java
+java -cp freetts-1.2.2.jar:build/classes MainJFrame
+```
+
+On Windows, use `;` instead of `:` to separate the classpath entries.
+
+### Using FreeTTS in your own code
+
+This is the minimal code you need to read a text (with `freetts-1.2.2.jar` in the classpath):
+
+```java
+import com.sun.speech.freetts.Voice;
+import com.sun.speech.freetts.VoiceManager;
+
+public class HelloSpeech {
+    public static void main(String[] args) {
+        // Register the voices bundled in freetts-1.2.2.jar
+        System.setProperty("freetts.voices",
+            "com.sun.speech.freetts.en.us.cmu_us_kal.KevinVoiceDirectory");
+
+        Voice voice = VoiceManager.getInstance().getVoice("kevin16");
+        voice.allocate();
+        voice.speak("Hello world!");
+        voice.deallocate();
+    }
+}
+```
+
+### Troubleshooting
+
+ - **`Server returned HTTP response code: 403`**: versions up to 1.0.11 used an unofficial Google Translate API that no longer works. Download the latest version, which reads the text with FreeTTS instead.
+ - **`No FreeTTS voices were found`**: `text-to-speech.jar` loads FreeTTS from `lib/freetts-1.2.2.jar`. Keep the `lib` folder next to the jar (e.g. copy the whole `dist` folder) and run the app from there.
+
+FreeTTS is bundled as `freetts-1.2.2.jar` and is distributed under its own [BSD-style license](https://freetts.sourceforge.io/license.terms).
 
 
 

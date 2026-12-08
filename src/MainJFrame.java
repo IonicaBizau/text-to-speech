@@ -1,11 +1,6 @@
-import com.gtranslate.Audio;
-import com.gtranslate.Language;
-import com.gtranslate.Translator;
-import java.io.IOException;
-import java.io.InputStream;
-import java.lang.reflect.Field;
+import com.sun.speech.freetts.Voice;
+import com.sun.speech.freetts.VoiceManager;
 import javax.swing.JOptionPane;
-import javazoom.jl.decoder.JavaLayerException;
 
 /*
  * To change this template, choose Tools | Templates
@@ -18,14 +13,20 @@ import javazoom.jl.decoder.JavaLayerException;
  */
 public class MainJFrame extends javax.swing.JFrame {
 
-    String currentLanguage = "ENGLISH";
+    /**
+     * The FreeTTS voice directories bundled in freetts-1.2.2.jar
+     */
+    static final String VOICE_DIRECTORIES =
+            "com.sun.speech.freetts.en.us.cmu_us_kal.KevinVoiceDirectory";
+
+    String currentVoice = "kevin16";
 
     /**
      * Creates new form MainJFrame
      */
     public MainJFrame() {
         initComponents();
-        getLanguages(currentLanguage);
+        getVoices(currentVoice);
     }
 
     /**
@@ -108,19 +109,7 @@ public class MainJFrame extends javax.swing.JFrame {
      * @param evt
      */
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        try {
-            ReadMessage(jTextArea1.getText());
-        } catch (IOException ex) {
-            showError(ex.toString());
-        } catch (JavaLayerException ex) {
-            showError(ex.toString());
-        } catch (NoSuchFieldException ex) {
-            showError(ex.toString());
-        } catch (IllegalArgumentException ex) {
-            showError(ex.toString());
-        } catch (IllegalAccessException ex) {
-            showError(ex.toString());
-        }
+        ReadMessage(jTextArea1.getText());
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
@@ -133,46 +122,10 @@ public class MainJFrame extends javax.swing.JFrame {
                 JOptionPane.DEFAULT_OPTION);
     }//GEN-LAST:event_jButton2ActionPerformed
 
-    Boolean initialized = false;
-
     private void jComboBox1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox1ActionPerformed
-
-        if (!initialized) {
-            initialized = true;
-            return;
+        if (jComboBox1.getSelectedItem() != null) {
+            currentVoice = jComboBox1.getSelectedItem().toString();
         }
-
-        String oldLanguage = currentLanguage;
-        currentLanguage = jComboBox1.getSelectedItem().toString();
-
-        Translator translate = Translator.getInstance();
-        String translatedText = null;
-
-        // TODO Solving the problem with comma replacing it with a blank space.
-        //      https://github.com/IonicaBizau/text-to-speech/issues/1
-        //      http://code.google.com/p/java-google-translate-text-to-speech/issues/detail?id=1
-
-        String textInserted = jTextArea1.getText().replace(",", " ");
-
-        try {
-            try {
-                translatedText = translate.translate(
-                    textInserted,
-                    (String)Language.class.getField(oldLanguage).get(null),
-                    (String)Language.class.getField(currentLanguage).get(null));
-
-            } catch (IllegalArgumentException ex) {
-                showError(ex.toString());
-            } catch (IllegalAccessException ex) {
-                showError(ex.toString());
-            }
-        } catch (NoSuchFieldException ex) {
-            showError(ex.toString());
-        } catch (SecurityException ex) {
-            showError(ex.toString());
-        }
-
-        jTextArea1.setText(translatedText);
     }//GEN-LAST:event_jComboBox1ActionPerformed
 
     /**
@@ -188,6 +141,11 @@ public class MainJFrame extends javax.swing.JFrame {
      * @param args the command line arguments
      */
     public static void main(String args[]) {
+        /* Register the voices bundled in the FreeTTS jar */
+        if (System.getProperty("freetts.voices") == null) {
+            System.setProperty("freetts.voices", VOICE_DIRECTORIES);
+        }
+
         /* Set the Nimbus look and feel */
         //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
         /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
@@ -222,36 +180,71 @@ public class MainJFrame extends javax.swing.JFrame {
     }
 
     /**
-     * Get languages and insert them into combobox
-     * @param defaultLanguage
+     * Get the available FreeTTS voices and insert them into combobox
+     * @param defaultVoice
      */
-    public void getLanguages(String defaultLanguage) {
-        Field[] fields = Language.class.getDeclaredFields();
+    public void getVoices(String defaultVoice) {
+        Voice[] voices = VoiceManager.getInstance().getVoices();
         jComboBox1.removeAllItems();
-        for(Field field: fields) {
-            if (field.getType() == String.class){
-                jComboBox1.addItem(field.getName());
+        for (Voice v : voices) {
+            // Voices of other domains (e.g. "time") can only read specific texts
+            if ("general".equals(v.getDomain())) {
+                jComboBox1.addItem(v.getName());
             }
         }
 
-        jComboBox1.setSelectedItem(defaultLanguage);
+        if (jComboBox1.getItemCount() == 0) {
+            jButton1.setEnabled(false);
+            showError("No FreeTTS voices were found. Make sure freetts-1.2.2.jar is in the classpath.");
+            return;
+        }
+
+        jComboBox1.setSelectedItem(defaultVoice);
     }
 
     /**
-     * Read the message that is a String
+     * Read the message that is a String, using the selected FreeTTS voice.
+     * The text is read in a background thread, so the window stays responsive.
      * @param message
-     * @throws IOException
-     * @throws JavaLayerException
-     * @throws NoSuchFieldException
-     * @throws IllegalArgumentException
-     * @throws IllegalAccessException
      */
-    public void ReadMessage(String message) throws IOException, JavaLayerException, NoSuchFieldException, IllegalArgumentException, IllegalAccessException{
-        Audio audio = Audio.getInstance();
+    public void ReadMessage(final String message) {
+        if (message.trim().isEmpty()) {
+            showError("Please enter some text first.");
+            return;
+        }
 
-        String language = jComboBox1.getSelectedItem().toString();
-        InputStream sound = audio.getAudio(message, (String)Language.class.getField(language).get(null));
-        audio.play(sound);
+        final Voice selected = VoiceManager.getInstance().getVoice(currentVoice);
+        if (selected == null) {
+            showError("The voice \"" + currentVoice + "\" is not available.");
+            return;
+        }
+
+        jButton1.setEnabled(false);
+        new Thread(new Runnable() {
+            public void run() {
+                String err = null;
+                try {
+                    selected.allocate();
+                    if (!selected.speak(message)) {
+                        err = "The text could not be read.";
+                    }
+                } catch (Exception ex) {
+                    err = ex.toString();
+                } finally {
+                    selected.deallocate();
+                }
+
+                final String error = err;
+                java.awt.EventQueue.invokeLater(new Runnable() {
+                    public void run() {
+                        jButton1.setEnabled(true);
+                        if (error != null) {
+                            showError(error);
+                        }
+                    }
+                });
+            }
+        }, "text-to-speech").start();
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
